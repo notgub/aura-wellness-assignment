@@ -24,7 +24,7 @@ The system uses a **Single Database, Shared Schema** approach for multi-tenancy,
 - **Validation**:
   - Basic validation is implemented. Complex business rules (e.g. complex appointment overlaps) are kept simple for MVP.
 - **Frontend**:
-  - Built with Next.js and Tailwind CSS.
+  - Built with Next.js (App Router) and Tailwind CSS.
   - "Appointment Scheduling" UI is not fully implemented in this version (Backend support only).
 
 ## Prerequisites
@@ -41,8 +41,9 @@ Run the entire stack (Backend, Frontend, DB, Redis, RabbitMQ) with a single comm
 docker compose up --build -d
 ```
 
-- **Backend API**: http://localhost:5152
 - **Frontend App**: http://localhost:3000
+  - **Login**: http://localhost:3000/login (Default: `admin@tenant-a.com` / `password` / `tenant-a`)
+- **Backend API**: http://localhost:5152
 - **Swagger UI**: http://localhost:5152/swagger
 
 ## Seeded Users

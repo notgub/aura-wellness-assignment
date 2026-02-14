@@ -10,6 +10,7 @@ The development followed a phased approach:
 2.  **Section B**: Authorization, User Management, Tenant Isolation.
 3.  **Section C (Partial)**: Appointment Scheduling Model (Cancelled).
 4.  **Finalizing**: Dockerization, Testing, Restructuring.
+5.  **Refinement**: Fixing Frontend Authentication.
 
 ## Prompt Log
 
@@ -51,6 +52,16 @@ The development followed a phased approach:
 
 - **Prompt**: "Restructure to /src/backend and /src/frontend..."
 - **Action**: Moved files and updated `docker-compose.yml` contexts.
+
+### Phase 6: Frontend Auth Fix
+
+- **Issue**: "Failed to load patients".
+- **Investigation**: API returned 401 Unauthorized because Frontend wasn't sending a token.
+- **Fix**:
+  1.  Updated `api.ts` to attach `Authorization` header from localStorage.
+  2.  Created `src/frontend/client/app/login/page.tsx` (App Router).
+  3.  Resolved conflict between `src/pages` (Pages Router) and `app` (App Router) by removing `src`.
+  4.  Rebuilt client container.
 
 ## Validation & Quality Check
 
