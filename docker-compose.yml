@@ -31,7 +31,7 @@ services:
 
   api:
     build:
-      context: .
+      context: ./src/backend
       dockerfile: ClinicPos.Api/Dockerfile
     container_name: clinic-pos-api
     ports:
@@ -47,7 +47,7 @@ services:
 
   client:
     build:
-      context: ./client
+      context: ./src/frontend/client
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_API_URL: http://localhost:5152/api
