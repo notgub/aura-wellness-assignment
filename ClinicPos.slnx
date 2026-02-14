@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="ClinicPos.Api/ClinicPos.Api.csproj" />
+  <Project Path="ClinicPos.Core/ClinicPos.Core.csproj" />
+  <Project Path="ClinicPos.Infrastructure/ClinicPos.Infrastructure.csproj" />
+</Solution>
