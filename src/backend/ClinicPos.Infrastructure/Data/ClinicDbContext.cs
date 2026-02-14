@@ -7,10 +7,12 @@ namespace ClinicPos.Infrastructure.Data;
 public class ClinicDbContext : DbContext
 {
     private readonly ITenantService _tenantService;
+    private readonly ICurrentUserService _currentUserService;
 
-    public ClinicDbContext(DbContextOptions<ClinicDbContext> options, ITenantService tenantService) : base(options)
+    public ClinicDbContext(DbContextOptions<ClinicDbContext> options, ITenantService tenantService, ICurrentUserService currentUserService) : base(options)
     {
         _tenantService = tenantService;
+        _currentUserService = currentUserService;
     }
 
     public DbSet<Patient> Patients { get; set; }
@@ -67,7 +69,8 @@ public class ClinicDbContext : DbContext
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         var tenantId = _tenantService.GetCurrentTenantId();
-        
+        var currentUserId = _currentUserService.UserId ?? "System"; // Fallback to System if no user (e.g. seeding)
+
         foreach (var entry in ChangeTracker.Entries<BaseEntity>())
         {
             switch (entry.State)
@@ -77,6 +80,9 @@ public class ClinicDbContext : DbContext
                     {
                         entry.Entity.TenantId = tenantId;
                     }
+                    // Audit Fields
+                    entry.Entity.CreatedAt = DateTime.UtcNow;
+                    entry.Entity.CreatedBy = currentUserId;
                     break;
             }
         }

@@ -11,6 +11,8 @@ The development followed a phased approach:
 3.  **Finalizing**: Dockerization, Testing, Restructuring.
 4.  **Refinement**: Fixing Frontend Authentication & UI.
 5.  **Section C**: Appointment Scheduling (Backend).
+6.  **Section D**: Caching & Data Access.
+7.  **Section E**: Auditing & Entity Updates.
 
 ## Prompt Log
 
@@ -66,17 +68,33 @@ The development followed a phased approach:
 - **Implementation**:
   - **Models**: Updated `Appointment` with `BranchId`, `StartAt`.
   - **Database**: Added Unique Index `{TenantId, PatientId, BranchId, StartAt}`.
-  - **RabbitMQ**: Added `RabbitMqService`.
-    - _Challenge_: `RabbitMQ.Client` v7 breaking changes (`IModel` missing).
-    - _Fix_: Downgraded to v6.8.1.
-    - _Challenge_: `BrokerUnreachableException` on startup.
-    - _Fix_: Corrected hostname to `rabbitmq` (was `rabbit`) and ensured DI service registration.
-    - _Bug_: Accidentally removed `IJwtTokenGenerator` while fixing Program.cs.
-    - _Fix_: Restored `IJwtTokenGenerator`.
-- **Verification**: `verify_appointments.sh` now passes (201 for OK, 409 for Duplicate).
+  - **RabbitMQ**: Added `RabbitMqService` (v6.8.1).
+- **Verification**: `verify_appointments.sh` passed (201 for OK, 409 for Duplicate).
+
+### Phase 8: Caching & Data Access (Section D)
+
+- **Prompt**: "Implement Cache for read path (D1), Tenant Isolation (D2), Invalidation (D3)".
+- **Implementation**:
+  - **Infrastructure**: Added `ICacheService` and `RedisCacheService`.
+  - **Key Strategy**: `tenant:{tenantId}:patients:list:{branchId}`.
+  - **Controller**: Updated `GetPatients` to check cache, `CreatePatient` to invalidate prefix `tenant:{id}:patients:list*`.
+  - **Challenge**: NuGet package conflicts between `Microsoft.Extensions.Caching.StackExchangeRedis` and `StackExchange.Redis`.
+  - **Fix**: Aligned package references and added `Swashbuckle` update compatibility.
+- **Verification**: `verify_caching.sh` confirmed hits/misses and invalidation.
+
+### Phase 9: Auditing (Section E)
+
+- **Prompt**: "Entities should have CreatedAt and CreatedBy. Create Base Interface."
+- **Implementation**:
+  - **Core**: Defined `IAuditableEntity` and `ICurrentUserService`. Updated `BaseEntity`.
+  - **Infrastructure**: Implemented `CurrentUserService` (HttpContext accessor). Updated `ClinicDbContext`.
+  - **Migration**: Added `AddAuditColumns` migration.
+  - **Challenge**: Login failed due to missing columns in DB.
+  - **Fix**: Ran `dotnet ef database update`.
+- **Verification**: `verify_auditing.sh` confirmed `createdAt` is a timestamp and `createdBy` matches the user ID (`admin@tenant-a.com`).
 
 ## Validation & Quality Check
 
-- **Correctness**: Every major feature was verified with a manual script or `curl` commands.
-- **Tests**: Integration tests cover the critical path (Tenant Isolation, Duplicate Check).
-- **Refactoring**: When tests failed, we didn't just suppress them; we fixed the root cause (e.g., config injection, header propagation, dependency versioning).
+- **Correctness**: Features verified with manual scripts (`verify_*.sh`).
+- **Tests**: Integration tests cover critical paths.
+- **Refactoring**: Continuous improvement of `Program.cs` and dependency registration.

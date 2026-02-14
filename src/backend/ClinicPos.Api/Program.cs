@@ -48,6 +48,7 @@ builder.Services.AddSwaggerGen(c =>
 // Infrastructure
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITenantService, HeaderTenantService>();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 // Redis & Caching
 var redisConnection = builder.Configuration.GetConnectionString("Redis") ?? "localhost:6379";
