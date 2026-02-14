@@ -2,8 +2,8 @@ version: "3.8"
 
 services:
   postgres:
-    image: postgres:16-alpine
-    container_name: clinic_pos_db
+    image: postgres:15-alpine
+    container_name: clinic-pos-db
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
@@ -14,20 +14,50 @@ services:
       - postgres_data:/var/lib/postgresql/data
 
   redis:
-    image: redis:7-alpine
-    container_name: clinic_pos_redis
+    image: redis:alpine
+    container_name: clinic-pos-redis
     ports:
       - "6379:6379"
 
   rabbitmq:
-    image: rabbitmq:3-management-alpine
-    container_name: clinic_pos_rabbitmq
+    image: rabbitmq:3-management
+    container_name: clinic-pos-rabbitmq
     ports:
       - "5672:5672"
       - "15672:15672"
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
+
+  api:
+    build:
+      context: .
+      dockerfile: ClinicPos.Api/Dockerfile
+    container_name: clinic-pos-api
+    ports:
+      - "5152:8080"
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=clinic_pos;Username=postgres;Password=password
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Jwt__Secret=super-secret-key-that-should-be-in-env-vars-for-production-usage-minimum-32-chars
+    depends_on:
+      - postgres
+      - redis
+      - rabbitmq
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:5152/api
+    container_name: clinic-pos-client
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:5152/api
+    depends_on:
+      - api
 
 volumes:
   postgres_data:

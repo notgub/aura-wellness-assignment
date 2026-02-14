@@ -120,7 +120,10 @@ using (var scope = app.Services.CreateScope())
     var tenantService = scope.ServiceProvider.GetRequiredService<ITenantService>();
     try 
     {
-        await db.Database.MigrateAsync();
+        if (db.Database.IsRelational())
+        {
+            await db.Database.MigrateAsync();
+        }
         
         await ClinicPos.Infrastructure.Data.DataSeeder.SeedAsync(db, tenantService);
     }
