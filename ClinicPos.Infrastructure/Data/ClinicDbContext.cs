@@ -16,6 +16,7 @@ public class ClinicDbContext : DbContext
     public DbSet<Patient> Patients { get; set; }
     public DbSet<Tenant> Tenants { get; set; }
     public DbSet<Branch> Branches { get; set; }
+    public DbSet<User> Users { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -24,6 +25,7 @@ public class ClinicDbContext : DbContext
         // Configure Global Query Filter for Tenant Isolation
         modelBuilder.Entity<Patient>().HasQueryFilter(p => p.TenantId == _tenantService.GetCurrentTenantId());
         modelBuilder.Entity<Branch>().HasQueryFilter(b => b.TenantId == _tenantService.GetCurrentTenantId());
+        modelBuilder.Entity<User>().HasQueryFilter(u => u.TenantId == _tenantService.GetCurrentTenantId());
         
         // Tenants table itself shouldn't necessarily be filtered by TenantId if we are looking up tenants, 
         // but for safety in this specific architecture where "Tenant data isolation is mandatory", 
@@ -38,6 +40,18 @@ public class ClinicDbContext : DbContext
             entity.Property(p => p.LastName).IsRequired();
             entity.Property(p => p.PhoneNumber).IsRequired();
             entity.Property(p => p.TenantId).IsRequired();
+        });
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasIndex(u => new { u.TenantId, u.Username }).IsUnique();
+            entity.Property(u => u.Username).IsRequired();
+            entity.Property(u => u.Role).HasConversion<string>();
+            
+            // Many-to-Many with Branch
+            entity.HasMany(u => u.Branches)
+                  .WithMany()
+                  .UsingEntity(j => j.ToTable("UserBranches"));
         });
     }
 

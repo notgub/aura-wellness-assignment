@@ -1,6 +1,7 @@
 using ClinicPos.Core.Entities;
 using ClinicPos.Core.Interfaces;
 using ClinicPos.Infrastructure.Data;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,6 +9,7 @@ namespace ClinicPos.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize] 
 public class PatientsController : ControllerBase
 {
     private readonly ClinicDbContext _context;
@@ -20,6 +22,7 @@ public class PatientsController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = "CanViewPatient")]
     public async Task<ActionResult<IEnumerable<Patient>>> GetPatients([FromQuery] int? branchId)
     {
         var query = _context.Patients.AsQueryable();
@@ -38,6 +41,7 @@ public class PatientsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Policy = "CanCreatePatient")]
     public async Task<ActionResult<Patient>> CreatePatient(CreatePatientDto dto)
     {
         // TenantId is automatically handled by DbContext.SaveChangesAsync, 

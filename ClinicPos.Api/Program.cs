@@ -1,25 +1,85 @@
-using ClinicPos.Api.Services; // Ensure this using exists if needed, but normally Program.cs implicit usings might cover it if in same project, but let's be explicit.
+using ClinicPos.Api.Services; 
 using ClinicPos.Core.Interfaces;
 using ClinicPos.Infrastructure.Data;
-// using ClinicPos.Infrastructure.Services; // Removed as it's now in API
+using ClinicPos.Infrastructure.Services; // Ensure this is here for IJwtTokenGenerator
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+// using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.Swagger;
 using Swashbuckle.AspNetCore.SwaggerUI;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+
+// Swagger with JWT Support
+builder.Services.AddSwaggerGen(c =>
+{
+    // c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    // {
+    //     Description = "JWT Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\"",
+    //     Name = "Authorization",
+    //     In = ParameterLocation.Header,
+    //     Type = SecuritySchemeType.ApiKey,
+    //     Scheme = "Bearer"
+    // });
+    // 
+    // c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    // {
+    //     {
+    //         new OpenApiSecurityScheme
+    //         {
+    //             Reference = new OpenApiReference
+    //             {
+    //                 Type = ReferenceType.SecurityScheme,
+    //                 Id = "Bearer"
+    //             }
+    //         },
+    //         new string[] {}
+    //     }
+    // });
+});
 
 // Infrastructure
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITenantService, HeaderTenantService>();
+builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+
+// Auth
+var secretKey = builder.Configuration["Jwt:Secret"] ?? "super-secret-key-that-should-be-in-env-vars-for-production-usage-minimum-32-chars";
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "ClinicPos",
+        ValidAudience = builder.Configuration["Jwt:Audience"] ?? "ClinicPosClient",
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey))
+    };
+});
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("RequireAdmin", policy => policy.RequireRole("Admin"));
+    // CanCreatePatient: Admin OR User
+    options.AddPolicy("CanCreatePatient", policy => policy.RequireRole("Admin", "User"));
+    // CanViewPatient: Admin OR User OR Viewer
+    options.AddPolicy("CanViewPatient", policy => policy.RequireRole("Admin", "User", "Viewer"));
+});
 
 // Database
-// Note: In a real app, connection string should come from config. 
-// For this test, we can use a fixed one or read from standard Location.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") 
                        ?? "Host=localhost;Port=5433;Database=clinic_pos;Username=postgres;Password=password";
 
@@ -48,24 +108,25 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("AllowClient");
 
+app.UseAuthentication(); // Must be before Authorization
 app.UseAuthorization();
 
 app.MapControllers();
 
-// Apply migrations on startup (for MVP convenience)
+// Apply migrations on startup (for MVP convenience) & SEED DATA
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-    // Wait for DB to be ready in Docker? Maybe. 
-    // Usually we just run MigrateAsync.
+    var tenantService = scope.ServiceProvider.GetRequiredService<ITenantService>();
     try 
     {
         await db.Database.MigrateAsync();
+        
+        await ClinicPos.Infrastructure.Data.DataSeeder.SeedAsync(db, tenantService);
     }
     catch (Exception ex)
     {
-        // Log error or ignore if purely connectivity issue at start
-        Console.WriteLine($"Migration failed: {ex.Message}");
+        Console.WriteLine($"Migration/Seeding failed: {ex.Message}");
     }
 }
 
