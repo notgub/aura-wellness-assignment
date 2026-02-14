@@ -10,9 +10,18 @@ The system uses a **Single Database, Shared Schema** approach for multi-tenancy,
   - Authenticated requests: `TenantId` is extracted from the JWT token claims.
   - Public/Login requests: `TenantId` is read from the `X-Tenant-Id` header.
 - **Data Isolation**:
-  - All tenant-specific entities (`Patient`, `User`, `Branch`, etc.) implement `IMustHaveTenant`.
+  - All tenant-specific entities (`Patient`, `User`, `Branch`, `Appointment`) implement `IMustHaveTenant`.
   - EF Core automatically filters queries to include `WHERE "TenantId" = @CurrentTenantId`.
   - This prevents accidental data leakage between tenants at the database query level.
+- **Messaging & Event-Driven**:
+  - Uses **RabbitMQ** to publish domain events (e.g., `AppointmentCreated`).
+  - Enables loose coupling for future services (e.g., Notifications, Billing).
+- **Caching**:
+  - Uses **Redis** (StackExchange.Redis) to cache frequently accessed data (e.g., Patient Lists).
+  - Implements tenant-aware cache keys (`tenant:{id}:...`) and automatic invalidation on updates.
+- **Auditing**:
+  - All entities implement `IAuditableEntity` (`CreatedAt`, `CreatedBy`).
+  - Automatically populated by `ClinicDbContext` based on the authenticated user.
 
 ## Assumptions & Tradeoffs
 
@@ -35,7 +44,7 @@ The system uses a **Single Database, Shared Schema** approach for multi-tenancy,
 
 ## How to Run
 
-Run the entire stack (Backend, Frontend, DB, Redis, RabbitMQ) with a single command:
+1. Run the entire stack (Backend, Frontend, DB, Redis, RabbitMQ) with a single command:
 
 ```bash
 docker compose up --build -d
@@ -45,6 +54,20 @@ docker compose up --build -d
   - **Login**: http://localhost:3000/login (Default: `admin@tenant-a.com` / `password` / `tenant-a`)
 - **Backend API**: http://localhost:5152
 - **Swagger UI**: http://localhost:5152/swagger
+
+2. **Verify Implementation**:
+   Scripts are provided to verify specific features without needing the UI.
+
+```bash
+# Verify Appointment Scheduling (Duplicates, Events)
+./verify_appointments.sh
+
+# Verify Caching (Redis Hits/Misses)
+./verify_caching.sh
+
+# Verify Auditing (CreatedAt/By fields)
+./verify_auditing.sh
+```
 
 ## Seeded Users
 
@@ -83,6 +106,19 @@ curl -i -X POST http://localhost:5152/api/patients \
 ```bash
 curl -i -X GET http://localhost:5152/api/patients \
   -H "Authorization: Bearer $TOKEN"
+```
+
+### 4. Create Appointment
+
+```bash
+curl -i -X POST http://localhost:5152/api/appointments \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{
+    "patientId": 1,
+    "branchId": 1,
+    "startAt": "2026-03-01T09:00:00Z"
+  }'
 ```
 
 ## Running Tests
