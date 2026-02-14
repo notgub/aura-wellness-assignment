@@ -50,12 +50,12 @@ docker compose up --build -d
 
 The system seeds default users for testing. Password for all is `password`.
 
-| Tenant   | Role   | Username              | Permissions            |
-| -------- | ------ | --------------------- | ---------------------- |
-| Tenant A | Admin  | `admin@tenant-a.com`  | Full Access            |
-| Tenant A | User   | `user@tenant-a.com`   | Create/View Patients   |
-| Tenant A | Viewer | `viewer@tenant-a.com` | View Patients Only     |
-| Tenant B | Admin  | `admin@tenant-b.com`  | Full Access (Isolated) |
+| Tenant   | Role   | Username              | Password   | Permissions            |
+| -------- | ------ | --------------------- | ---------- | ---------------------- |
+| Tenant A | Admin  | `admin@tenant-a.com`  | `password` | Full Access            |
+| Tenant A | User   | `user@tenant-a.com`   | `password` | Create/View Patients   |
+| Tenant A | Viewer | `viewer@tenant-a.com` | `password` | View Patients Only     |
+| Tenant B | Admin  | `admin@tenant-b.com`  | `password` | Full Access (Isolated) |
 
 ## API Examples
 

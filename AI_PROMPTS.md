@@ -8,9 +8,9 @@ The development followed a phased approach:
 
 1.  **Core Slice**: Setup, Basic CRUD, Frontend integration.
 2.  **Section B**: Authorization, User Management, Tenant Isolation.
-3.  **Section C (Partial)**: Appointment Scheduling Model (Cancelled).
-4.  **Finalizing**: Dockerization, Testing, Restructuring.
-5.  **Refinement**: Fixing Frontend Authentication.
+3.  **Finalizing**: Dockerization, Testing, Restructuring.
+4.  **Refinement**: Fixing Frontend Authentication & UI.
+5.  **Section C**: Appointment Scheduling (Backend).
 
 ## Prompt Log
 
@@ -53,18 +53,30 @@ The development followed a phased approach:
 - **Prompt**: "Restructure to /src/backend and /src/frontend..."
 - **Action**: Moved files and updated `docker-compose.yml` contexts.
 
-### Phase 6: Frontend Auth Fix
+### Phase 6: Frontend Auth & UI
 
 - **Issue**: "Failed to load patients".
-- **Investigation**: API returned 401 Unauthorized because Frontend wasn't sending a token.
-- **Fix**:
-  1.  Updated `api.ts` to attach `Authorization` header from localStorage.
-  2.  Created `src/frontend/client/app/login/page.tsx` (App Router).
-  3.  Resolved conflict between `src/pages` (Pages Router) and `app` (App Router) by removing `src`.
-  4.  Rebuilt client container.
+- **Fix**: Implemented Login Page, updated API client interceptor.
+- **Refinement**: User requested UI improvements (Logout, Dropdown for Tenant).
+  - Implemented `TenantSelector.tsx` changes and `login/page.tsx` dropdown.
+
+### Phase 7: Appointment Scheduling (Section C)
+
+- **Prompt**: "Implement Create Appointment (C1), Prevent Duplicates (C2), RabbitMQ (C3)".
+- **Implementation**:
+  - **Models**: Updated `Appointment` with `BranchId`, `StartAt`.
+  - **Database**: Added Unique Index `{TenantId, PatientId, BranchId, StartAt}`.
+  - **RabbitMQ**: Added `RabbitMqService`.
+    - _Challenge_: `RabbitMQ.Client` v7 breaking changes (`IModel` missing).
+    - _Fix_: Downgraded to v6.8.1.
+    - _Challenge_: `BrokerUnreachableException` on startup.
+    - _Fix_: Corrected hostname to `rabbitmq` (was `rabbit`) and ensured DI service registration.
+    - _Bug_: Accidentally removed `IJwtTokenGenerator` while fixing Program.cs.
+    - _Fix_: Restored `IJwtTokenGenerator`.
+- **Verification**: `verify_appointments.sh` now passes (201 for OK, 409 for Duplicate).
 
 ## Validation & Quality Check
 
 - **Correctness**: Every major feature was verified with a manual script or `curl` commands.
 - **Tests**: Integration tests cover the critical path (Tenant Isolation, Duplicate Check).
-- **Refactoring**: When tests failed, we didn't just suppress them; we fixed the root cause (e.g., config injection, header propagation).
+- **Refactoring**: When tests failed, we didn't just suppress them; we fixed the root cause (e.g., config injection, header propagation, dependency versioning).
