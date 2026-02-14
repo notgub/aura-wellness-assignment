@@ -14,28 +14,40 @@ public class PatientsController : ControllerBase
 {
     private readonly ClinicDbContext _context;
     private readonly ITenantService _tenantService;
+    private readonly ICacheService _cacheService;
 
-    public PatientsController(ClinicDbContext context, ITenantService tenantService)
+    public PatientsController(ClinicDbContext context, ITenantService tenantService, ICacheService cacheService)
     {
         _context = context;
         _tenantService = tenantService;
+        _cacheService = cacheService;
     }
 
     [HttpGet]
     [Authorize(Policy = "CanViewPatient")]
     public async Task<ActionResult<IEnumerable<Patient>>> GetPatients([FromQuery] int? branchId)
     {
+        // Cache Key: patients:list:{branchId} or patients:list:all
+        var cacheKey = branchId.HasValue ? $"patients:list:{branchId}" : "patients:list:all";
+        
+        // Try Get from Cache
+        var cachedPatients = await _cacheService.GetAsync<IEnumerable<Patient>>(cacheKey);
+        if (cachedPatients != null)
+        {
+            return Ok(cachedPatients);
+        }
+
         var query = _context.Patients.AsQueryable();
 
         if (branchId.HasValue)
         {
-            // Optional filter by BranchId
-            // Note: In MVP, we might treat PrimaryBranchId as the branch filter
             query = query.Where(p => p.PrimaryBranchId == branchId);
         }
 
-        // Sort by CreatedAt DESC
         var patients = await query.OrderByDescending(p => p.CreatedAt).ToListAsync();
+
+        // Set Cache
+        await _cacheService.SetAsync(cacheKey, patients);
 
         return Ok(patients);
     }
@@ -44,12 +56,6 @@ public class PatientsController : ControllerBase
     [Authorize(Policy = "CanCreatePatient")]
     public async Task<ActionResult<Patient>> CreatePatient(CreatePatientDto dto)
     {
-        // TenantId is automatically handled by DbContext.SaveChangesAsync, 
-        // but we need to ensure unique phone number within tenant.
-        // The unique index in DbContext handles the constraint, 
-        // but we should fail gracefully or check before.
-        
-        // Let's check manually for clearer error message
         var currentTenantId = _tenantService.GetCurrentTenantId();
         if (string.IsNullOrEmpty(currentTenantId))
         {
@@ -69,11 +75,14 @@ public class PatientsController : ControllerBase
             PhoneNumber = dto.PhoneNumber,
             PrimaryBranchId = dto.PrimaryBranchId,
             CreatedAt = DateTime.UtcNow
-            // TenantId set by DbContext
         };
 
         _context.Patients.Add(patient);
         await _context.SaveChangesAsync();
+
+        // Invalidate Cache (All lists for this tenant)
+        // We use the scoped prefix "patients:list" to remove "patients:list:all", "patients:list:1", etc.
+        await _cacheService.RemoveByPrefixAsync("patients:list");
 
         return CreatedAtAction(nameof(GetPatients), new { id = patient.Id }, patient);
     }
