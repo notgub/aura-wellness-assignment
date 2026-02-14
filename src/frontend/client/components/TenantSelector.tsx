@@ -3,31 +3,34 @@
 import { useState, useEffect } from 'react';
 
 export default function TenantSelector() {
-    const [tenantId, setTenantId] = useState('tenant-a');
+    const [tenantId, setTenantId] = useState('');
 
     useEffect(() => {
         const stored = localStorage.getItem('tenantId');
         if (stored) setTenantId(stored);
     }, []);
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const val = e.target.value;
-        setTenantId(val);
-        localStorage.setItem('tenantId', val);
-        // Reload to refresh data with new tenant
-        window.location.reload();
+    const handleLogout = () => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('tenantId');
+        window.location.href = '/login';
     };
 
     return (
-        <div className="p-4 bg-gray-100 border-b flex items-center gap-4">
-            <label className="font-bold">Current Tenant (Simulation):</label>
-            <input
-                type="text"
-                value={tenantId}
-                onChange={handleChange}
-                className="border p-2 rounded"
-            />
-            <span className="text-sm text-gray-500">Change simulates switching tenants (e.g. tenant-a, tenant-b)</span>
+        <div className="p-4 bg-gray-100 border-b flex justify-between items-center">
+            <div className="flex items-center gap-2">
+                <span className="font-bold">Current Tenant:</span>
+                <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm uppercase">
+                    {tenantId || 'None'}
+                </span>
+            </div>
+
+            <button
+                onClick={handleLogout}
+                className="text-red-600 hover:text-red-800 text-sm font-medium"
+            >
+                Logout
+            </button>
         </div>
     );
 }

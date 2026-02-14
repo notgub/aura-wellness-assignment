@@ -40,12 +40,14 @@ export default function Login() {
                 <form onSubmit={handleLogin}>
                     <div className="mb-4">
                         <label className="block text-sm font-medium mb-1">Tenant ID</label>
-                        <input
-                            type="text"
+                        <select
                             className="w-full border p-2 rounded"
                             value={tenantId}
                             onChange={e => setTenantId(e.target.value)}
-                        />
+                        >
+                            <option value="tenant-a">Tenant A (Default)</option>
+                            <option value="tenant-b">Tenant B</option>
+                        </select>
                     </div>
 
                     <div className="mb-4">
