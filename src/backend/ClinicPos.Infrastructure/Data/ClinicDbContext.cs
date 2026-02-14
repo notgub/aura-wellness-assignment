@@ -17,6 +17,7 @@ public class ClinicDbContext : DbContext
     public DbSet<Tenant> Tenants { get; set; }
     public DbSet<Branch> Branches { get; set; }
     public DbSet<User> Users { get; set; }
+    public DbSet<Appointment> Appointments { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -52,6 +53,14 @@ public class ClinicDbContext : DbContext
             entity.HasMany(u => u.Branches)
                   .WithMany()
                   .UsingEntity(j => j.ToTable("UserBranches"));
+        });
+
+        modelBuilder.Entity<Appointment>(entity =>
+        {
+            entity.HasQueryFilter(a => a.TenantId == _tenantService.GetCurrentTenantId());
+            entity.HasIndex(a => new { a.TenantId, a.PatientId, a.BranchId, a.StartAt }).IsUnique();
+            entity.Property(a => a.TenantId).IsRequired();
+            entity.Property(a => a.Status).HasConversion<string>();
         });
     }
 

@@ -1,34 +1,27 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using ClinicPos.Core.Enums;
 
 namespace ClinicPos.Core.Entities;
 
-public class Appointment
+public class Appointment : BaseEntity
 {
-    public int Id { get; set; }
-
-    [Required]
-    public string TenantId { get; set; } = string.Empty;
-
     [Required]
     public int PatientId { get; set; }
     public Patient? Patient { get; set; }
 
     [Required]
-    public int ServiceId { get; set; }
-    public Service? Service { get; set; }
+    public int BranchId { get; set; }
+    public Branch? Branch { get; set; }
 
     [Required]
-    public int PractitionerId { get; set; }
-    public Practitioner? Practitioner { get; set; }
+    public DateTime StartAt { get; set; }
+    
+    // We can keep EndAt or derive it. Let's keep it simple for now, maybe optional.
+    public DateTime? EndAt { get; set; }
 
-    [Required]
-    public DateTime StartTime { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    [Required]
-    public DateTime EndTime { get; set; }
-
-    [Required]
     public AppointmentStatus Status { get; set; } = AppointmentStatus.Scheduled;
 
     public string? Notes { get; set; }

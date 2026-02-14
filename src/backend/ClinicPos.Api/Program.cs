@@ -48,6 +48,8 @@ builder.Services.AddSwaggerGen(c =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITenantService, HeaderTenantService>();
 builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+// RabbitMQ Service
+builder.Services.AddSingleton<IMessagePublisher>(sp => new RabbitMqService("rabbitmq"));
 
 // Auth
 var secretKey = builder.Configuration["Jwt:Secret"] ?? "super-secret-key-that-should-be-in-env-vars-for-production-usage-minimum-32-chars";
